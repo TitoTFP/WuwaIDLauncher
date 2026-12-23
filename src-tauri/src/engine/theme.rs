@@ -675,8 +675,13 @@ mod tests {
 
         assert_eq!(
             verify_manifest_signature(manifest, signature).unwrap(),
-            "wuwa-web-2026-03"
+            "wuwa-web-2026-12"
         );
+        let manifest: crate::engine::media::AssetManifest =
+            serde_json::from_slice(manifest).unwrap();
+        if let Some(theme) = manifest.theme.as_ref() {
+            validate_theme_definition(theme).unwrap();
+        }
     }
 
     #[test]
