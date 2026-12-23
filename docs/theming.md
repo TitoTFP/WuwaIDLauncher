@@ -81,6 +81,12 @@ that trusts both, then sign with the new key. Remove the old key in a later
 launcher release; removing a trusted key revokes the themes it signed for
 launchers that do not sync again.
 
+The launcher keyring includes both `wuwa-web-2026-03` and its replacement,
+`wuwa-web-2026-12`. Keep the published manifest and signature paired until a
+launcher build that trusts the replacement key has been released. Launcher
+builds that only trust the March key cannot apply themes newly signed with the
+December key.
+
 Generate each key at a fresh path and give it a unique id. The command refuses
 to overwrite existing key files and records the id beside the key.
 
@@ -90,13 +96,13 @@ all disposable worktrees; the signer cannot verify external backups or paths
 in other worktrees. Key generation also requires `--key-id`.
 
 Keep the signing key outside disposable worktrees and back it up to approved
-offline secret storage. For example:
+offline secret storage. Choose an unused key ID before running this example.
 
 ```bash
-KEY="$HOME/.config/wuwaid-launcher/keys/web-manifest-2026-03.key.pem"
+KEY_ID=wuwa-web-example
+KEY="$HOME/.config/wuwaid-launcher/keys/$KEY_ID.key.pem"
 install -d -m 700 "$(dirname "$KEY")"
-node scripts/sign-manifest.mjs --generate --key "$KEY" --key-id wuwa-web-2026-03
-node scripts/sign-manifest.mjs --in Web/assets.json --key "$KEY" --key-id wuwa-web-2026-03
+node scripts/sign-manifest.mjs --generate --key "$KEY" --key-id "$KEY_ID"
 ```
 
 Add the printed public key to `TRUSTED_SIGNING_KEYS` before shipping a launcher
@@ -150,15 +156,16 @@ worth knowing before reaching for it while troubleshooting something else.
 3. Sign the manifest:
 
 ```bash
-KEY="$HOME/.config/wuwaid-launcher/keys/web-manifest-2026-03.key.pem"
+KEY="$HOME/.config/wuwaid-launcher/keys/web-manifest-2026-12.key.pem"
 node scripts/sign-manifest.mjs --in Web/assets.json --key "$KEY" \
-  --key-id wuwa-web-2026-03
+  --key-id wuwa-web-2026-12
 ```
 
 `assets.json.sig` is written next to it. Commit both.
 
-To publish, flip `"active": false` to `true`. That single line is what makes
-every launcher pick the new look on its next launch.
+To publish, set `"active": true`, sign the final manifest again, and commit it
+with its new signature. Launchers that trust the signing key can then apply
+the theme.
 
 ### Release countdown
 
@@ -297,10 +304,9 @@ and does not initialize BGM; use the Tauri command below to test the verified
 theme and media-sync path.
 
 ```bash
-KEY="$HOME/.config/wuwaid-launcher/keys/web-manifest-2026-03.key.pem"
+KEY="$HOME/.config/wuwaid-launcher/keys/web-manifest-2026-12.key.pem"
 install -d -m 700 "$(dirname "$KEY")"
-node scripts/sign-manifest.mjs --generate --key "$KEY" --key-id wuwa-web-2026-03 # first run only
-node scripts/sign-manifest.mjs --in Web/assets.json --key "$KEY" --key-id wuwa-web-2026-03
+node scripts/sign-manifest.mjs --in Web/assets.json --key "$KEY" --key-id wuwa-web-2026-12
 WUWAID_ASSETS_URL=http://127.0.0.1:8080/assets.json npm run tauri dev
 ```
 
