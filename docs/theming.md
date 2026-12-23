@@ -13,8 +13,8 @@ There are always two:
   Waves version's art direction, so it stays correct across 3.6, 3.7, and
   anything after. Users can pin it from Settings.
 - **The published theme** — the current game version's look, fetched and
-  verified from the asset manifest. `Web/Theme/wuwa-3-8/` ships Wuthering
-  Waves 3.8 in midnight indigo, lavender, and butterfly cyan, matching its
+  verified from the asset manifest. `Web/Theme/wuwa-4-0/` ships Wuthering
+  Waves 4.0 with amber accents over a dark palette, matching its
   `bg.jpg`. Publishing a new version means adding a directory and updating the
   active theme block, media hashes, and manifest signature.
 
@@ -26,17 +26,15 @@ Everything the launcher fetches lives in this repository, under `Web/`:
 ```
 Web/assets.json          manifest: media assets + the theme block
 Web/assets.json.sig      detached Ed25519 signature over the manifest bytes
-Web/Audio/bgm.mp3        git-lfs
-Web/Video/bg-video.mp4   git-lfs
+Web/Audio/bgm.mp3        background music
+Web/Video/bg-video.mp4   background video
 Web/Theme/<id>/bg.jpg    background image
 Web/Theme/<id>/theme.css optional stylesheet fragment
 ```
 
-Everything is served from `raw.githubusercontent.com/…` as ordinary git objects.
-git-lfs was tried and rejected: this is a public fork, and GitHub refuses LFS
-objects above roughly 5 MB there, while an 11 MB ordinary blob is accepted. The
-16 MB of media therefore lives in this repository's history, which is well under
-GitHub's 100 MB per-file limit and invisible to anyone who downloads a release.
+Everything is served from `raw.githubusercontent.com/…` as ordinary Git
+objects. The Windows release ZIP contains the launcher binary, which downloads
+the media separately.
 
 ## Trust model
 
