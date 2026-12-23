@@ -70,7 +70,10 @@ pub const TRUSTED_SIGNING_KEYS: &[(&str, &str)] = &[
         "wuwa-web-2026-03",
         "c6c5563ae23a514e5c6099262edde2111def0659ddf7973de498226fd31be499",
     ),
-    // ("<key-id-next>", "<64 hex chars>"),
+    (
+        "wuwa-web-2026-12",
+        "381b30fdc0a58050fa36b98168d1c004e647faf2d79624a5a32037469ff368c0",
+    ),
 ];
 
 /// The theme block as authored in `assets.json`.

@@ -1,7 +1,7 @@
 {
   "name": "wuwaid-launcher-tauri",
   "private": true,
-  "version": "2.11.1",
+  "version": "2.11.2",
   "type": "module",
   "engines": {
     "node": ">=20"
@@ -30,6 +30,6 @@
     "@types/node": "^26.2.0",
     "svelte-check": "^4.1.4",
     "typescript": "^5.7.3",
-    "vite": "^6.4.3"
+    "vite": "^6.4.6"
   }
 }
