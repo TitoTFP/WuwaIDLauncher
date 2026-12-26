@@ -42,7 +42,7 @@ pub struct LaunchCommand {
 
 impl LaunchCommand {
     pub fn new(executable: &Path, working_directory: &Path, dx11: bool) -> Self {
-        let mut arguments = Vec::with_capacity(2);
+        let mut arguments = Vec::with_capacity(3);
         if dx11 {
             arguments.push("-dx11".to_string());
         }
@@ -57,6 +57,13 @@ impl LaunchCommand {
         self.arguments
             .iter()
             .find_map(|argument| argument.strip_prefix("-krqlv="))
+    }
+
+    /// The installed package type passed to the game, if known.
+    pub fn package_type(&self) -> Option<&str> {
+        self.arguments
+            .iter()
+            .find_map(|argument| argument.strip_prefix("-krpkg="))
     }
 }
 
@@ -403,14 +410,34 @@ pub fn build_launch_command(game_path: &Path, dx11: bool, quality_level: &str) -
     // Shipping itself stays the process the monitor watches for after handoff.
     let executable = path::get_launch_exe(game_path);
     let work_dir = game_path.to_path_buf();
+    let quality_level = path::resolve_quality_level(game_path, quality_level);
     let mut command = LaunchCommand::new(&executable, &work_dir, dx11);
     command
         .arguments
-        .push(path::quality_level_argument(&path::resolve_quality_level(
-            game_path,
-            quality_level,
-        )));
+        .push(path::quality_level_argument(&quality_level));
+    if let Some(package_type) = read_installed_package_type(game_path, &quality_level) {
+        command.arguments.push(format!("-krpkg={package_type}"));
+    }
     command
+}
+
+fn read_installed_package_type(game_path: &Path, quality_level: &str) -> Option<&'static str> {
+    let contents =
+        std::fs::read(game_path.join("Client/Saved/LauncherBridge/PackageState.json")).ok()?;
+    // Accept UTF-8 with or without a BOM.
+    let json = contents.strip_prefix(b"\xef\xbb\xbf").unwrap_or(&contents);
+    let state: serde_json::Value = serde_json::from_slice(json).ok()?;
+    match state
+        .get("tiers")?
+        .get(quality_level)?
+        .get("packageType")?
+        .as_str()?
+    {
+        "min" => Some("min"),
+        "max" => Some("max"),
+        // An unknown package could change which resources the game requests.
+        _ => None,
+    }
 }
 
 pub fn collect_game_log_tail(game_path: &Path) -> String {
@@ -1857,6 +1884,55 @@ mod tests {
             build_launch_command(game, false, "HD").arguments,
             vec!["-krqlv=uhd"]
         );
+    }
+
+    #[test]
+    fn launch_uses_the_package_type_for_the_resolved_tier() {
+        let temp = tempfile::tempdir().unwrap();
+        let game = temp.path();
+        for (level, pak) in [("HD", &b"larger tier pak"[..]), ("UHD", &b"tier pak"[..])] {
+            let dir = path::get_quality_dir(game, level);
+            std::fs::create_dir_all(&dir).unwrap();
+            std::fs::write(dir.join("pakchunk1-WindowsNoEditor.pak"), pak).unwrap();
+        }
+        let bridge = game.join("Client/Saved/LauncherBridge");
+        std::fs::create_dir_all(&bridge).unwrap();
+        let json = r#"{"schemaVersion":1,"tiers":{"HD":{"packageType":"max","updatedAtUtc":"2026-12-21T22:55:53.6546501Z"},"UHD":{"packageType":"min"}}}"#;
+        std::fs::write(bridge.join("PackageState.json"), format!("\u{feff}{json}")).unwrap();
+
+        let automatic = build_launch_command(game, true, "auto");
+        assert_eq!(automatic.arguments, ["-dx11", "-krqlv=hd", "-krpkg=max"]);
+        assert_eq!(automatic.package_type(), Some("max"));
+
+        let explicit = build_launch_command(game, false, "UHD");
+        assert_eq!(explicit.arguments, ["-krqlv=uhd", "-krpkg=min"]);
+        assert_eq!(explicit.package_type(), Some("min"));
+    }
+
+    #[test]
+    fn launch_omits_package_type_when_the_resolved_tier_has_no_valid_record() {
+        let temp = tempfile::tempdir().unwrap();
+        let game = temp.path();
+        let bridge = game.join("Client/Saved/LauncherBridge");
+        std::fs::create_dir_all(&bridge).unwrap();
+        let state_path = bridge.join("PackageState.json");
+
+        assert_eq!(
+            build_launch_command(game, false, "auto").package_type(),
+            None
+        );
+        for json in [
+            r#"{"tiers":{"UHD":{"packageType":"min"}}}"#,
+            r#"{"tiers":{"HD":{"packageType":"other"}}}"#,
+            r#"{"tiers":{"HD":{"packageType":1}}}"#,
+            "{invalid",
+        ] {
+            std::fs::write(&state_path, json).unwrap();
+            let command = build_launch_command(game, false, "auto");
+            assert_eq!(command.arguments, ["-krqlv=hd"]);
+            assert_eq!(command.package_type(), None);
+            assert_eq!(std::fs::read_to_string(&state_path).unwrap(), json);
+        }
     }
 
     #[test]

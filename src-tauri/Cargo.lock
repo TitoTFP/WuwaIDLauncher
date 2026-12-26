@@ -5743,7 +5743,7 @@ dependencies = [
 
 [[package]]
 name = "wuwaid-launcher"
-version = "2.11.2"
+version = "2.11.3"
 dependencies = [
  "ed25519-dalek",
  "hex",
