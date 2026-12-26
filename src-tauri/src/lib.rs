@@ -2738,14 +2738,14 @@ fn launch_game<R: Runtime>(
     tauri::async_runtime::spawn(async move {
         let operation = operation;
         let _ = app_handle.emit("onGameLaunchStarted", ());
-        // The tier is resolved once, here, and read back off the built command,
-        // so the logged value is exactly the `-krqlv` argument that is spawned.
+        // Read the tier and package type from the command that will be spawned.
         let command = engine::runtime::build_launch_command(&p, dx11, &quality_level);
         log::info!(
-            "Launch game: path={}, dx11={}, quality={}, method={}",
+            "Launch game: path={}, dx11={}, quality={}, package_type={}, method={}",
             p.display(),
             dx11,
             command.quality_level().unwrap_or("none"),
+            command.package_type().unwrap_or("none"),
             canonical_method
         );
 
